@@ -2,7 +2,7 @@
 
 > **Môn học:** Hệ điều hành (ET4291) — HUST — Học kỳ 2026.1  
 > **Giảng viên hướng dẫn:** TS. Phạm Văn Tiến  
-> **Đề tài #27:** TTY Layer & Job Control trên xv6-riscv  
+> **Đề tài 27:** TTY Layer & Job Control trên xv6-riscv  
 > **Mã nguồn gốc:** `mit-pdos/xv6-riscv` (commit `06aad25`)
 
 ### 👥 Thành viên nhóm thực hiện
