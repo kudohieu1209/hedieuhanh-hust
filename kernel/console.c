@@ -1,26 +1,3 @@
-//
-// Console input and output, to the uart: the TTY layer.
-//
-// NTTY virtual terminals share the one UART. Minor device number n
-// is terminal n. Only the "active" terminal is shown on the UART;
-// the others keep their output in a buffer until the user switches
-// to them with control-t. Each terminal has its own input buffer,
-// mode flags (termios.h) and foreground process group.
-//
-// Special input characters in cooked mode (ICANON):
-//   newline   -- end of line
-//   control-h -- backspace (also DEL)
-//   control-u -- kill line
-//   control-w -- erase word
-//   control-d -- end of file
-// With ISIG:
-//   control-c -- send SIGINT to the foreground process group
-//   control-z -- send SIGTSTP to the foreground process group
-// Always (handled by the kernel, never seen by programs):
-//   control-t -- switch to the next virtual terminal
-//   control-p -- print process list
-//
-
 #include <stdarg.h>
 
 #include "types.h"
@@ -65,19 +42,16 @@ struct tty {
   // input circular buffer
   char buf[INPUT_BUF_SIZE];
   uint r; // Read index
-  uint w; // Write index: bytes before w may be read()
-  uint e; // Edit index: bytes between w and e are still being edited
+  uint w; // Write index
+  uint e; // Edit index
 
-  int lflag;  // ECHO | ICANON | ISIG, see termios.h
-  int fgpgid; // foreground process group, 0 = not set yet
+  int lflag;
+  int fgpgid;
 
-  // output written while this terminal was not on screen
   char obuf[OUTPUT_BUF_SIZE];
-  uint or; // first byte not shown yet
-  uint ow; // where the next byte goes
+  uint or;
+  uint ow;
 
-  // the current (unfinished) screen line, e.g. the shell's prompt,
-  // so it can be drawn again when the user switches back here.
   char line[INPUT_BUF_SIZE];
   int linelen;
 };
@@ -85,7 +59,7 @@ struct tty {
 struct {
   struct spinlock lock;
   struct tty tty[NTTY];
-  int active; // terminal currently shown on the UART
+  int active;
 } cons;
 
 //
@@ -112,15 +86,12 @@ consolewrite(int minor, int user_src, uint64 src, int n)
 
     acquire(&cons.lock);
     for (int j = 0; j < nn; j++) {
-      // a new line (or a carriage return) starts the line over.
       if (buf[j] == '\n' || buf[j] == '\r')
         t->linelen = 0;
       else if (t->linelen < INPUT_BUF_SIZE)
         t->line[t->linelen++] = buf[j];
     }
     if (minor != cons.active) {
-      // not on screen: keep it until the user switches here.
-      // if the buffer is full, the oldest output is lost.
       for (int j = 0; j < nn; j++) {
         t->obuf[t->ow++ % OUTPUT_BUF_SIZE] = buf[j];
         if (t->ow - t->or > OUTPUT_BUF_SIZE)
@@ -139,8 +110,7 @@ consolewrite(int minor, int user_src, uint64 src, int n)
 
 //
 // user read()s from the console go here.
-// cooked mode: copy (up to) a whole input line to dst.
-// raw mode: copy whatever has been typed, at least one byte.
+// copy (up to) a whole input line to dst.
 // user_dst indicates whether dst is a user
 // or kernel address.
 //
@@ -160,16 +130,12 @@ consoleread(int minor, int user_dst, uint64 dst, int n)
   target = n;
   acquire(&cons.lock);
   while (n > 0) {
-    // job control: only the foreground process group may read
-    // the terminal. A background reader sends SIGTTIN to its own
-    // group, which stops the whole job (the shell then reports
-    // "Stopped (tty input)"); it tries again after `fg`.
     if (t->fgpgid != 0 && p->pgid != t->fgpgid) {
       release(&cons.lock);
       if (n < target)
         return target - n;
       if (p->sigignore & (1 << SIGTTIN))
-        return -1; // can't stop it, so fail the read instead
+        return -1;
       ksignal(-p->pgid, SIGTTIN);
       stopcheck();
       if (killed(p))
@@ -182,14 +148,12 @@ consoleread(int minor, int user_dst, uint64 dst, int n)
     // input into the buffer.
     if (t->r == t->w) {
       if (n < target)
-        break; // raw mode: return what we have so far
+        break;
       if (killed(p)) {
         release(&cons.lock);
         return -1;
       }
       if (stoppending(p)) {
-        // Ctrl-Z while waiting for input: stop here,
-        // and keep waiting after SIGCONT.
         release(&cons.lock);
         stopcheck();
         acquire(&cons.lock);
@@ -232,10 +196,6 @@ consoleread(int minor, int user_dst, uint64 dst, int n)
   return target - n;
 }
 
-//
-// ioctl() on a terminal: get/set mode flags and
-// the foreground process group.
-//
 int
 consoleioctl(int minor, int req, uint64 arg)
 {
@@ -260,7 +220,6 @@ consoleioctl(int minor, int req, uint64 arg)
     acquire(&cons.lock);
     t->lflag = tio.lflag & (ECHO | ICANON | ISIG);
     if (!(t->lflag & ICANON)) {
-      // leaving cooked mode: a half-typed line becomes readable.
       t->w = t->e;
       wakeup(&t->r);
     }
@@ -278,7 +237,6 @@ consoleioctl(int minor, int req, uint64 arg)
       return -1;
     acquire(&cons.lock);
     t->fgpgid = pgid;
-    // readers that were in the background may now be in front.
     wakeup(&t->r);
     release(&cons.lock);
     return 0;
@@ -286,7 +244,6 @@ consoleioctl(int minor, int req, uint64 arg)
   return -1;
 }
 
-// erase the last character on the screen, if it was echoed.
 static void
 echoerase(struct tty *t)
 {
@@ -294,7 +251,6 @@ echoerase(struct tty *t)
     consputc(BACKSPACE);
 }
 
-// show terminal n on the UART. caller holds cons.lock.
 static void
 switchtty(int n)
 {
@@ -308,15 +264,12 @@ switchtty(int n)
   consputc(']');
   consputc('\n');
 
-  // what this terminal printed while it was hidden; if nothing,
-  // at least the line it was showing (e.g. the prompt).
   if (t->or == t->ow)
     for (int i = 0; i < t->linelen; i++)
       consputc(t->line[i]);
   while (t->or != t->ow)
     consputc(t->obuf[t->or++ % OUTPUT_BUF_SIZE]);
 
-  // the line the user had started typing here (cooked mode).
   if ((t->lflag & (ICANON | ECHO)) == (ICANON | ECHO))
     for (uint i = t->w; i != t->e; i++)
       consputc(t->buf[i % INPUT_BUF_SIZE]);
@@ -325,10 +278,8 @@ switchtty(int n)
 //
 // the console input interrupt handler.
 // uartintr() calls this for each input character.
-// runs in interrupt context: it must not sleep.
 // do erase/kill processing, append to the input buffer,
-// wake up consoleread() if a whole line has arrived,
-// and turn Ctrl-C / Ctrl-Z into signals.
+// wake up consoleread() if a whole line has arrived.
 //
 void
 consoleintr(int c)
@@ -339,22 +290,18 @@ consoleintr(int c)
   t = &cons.tty[cons.active];
 
   if (c == C('T')) {
-    // switch to the next virtual terminal.
     switchtty((cons.active + 1) % NTTY);
     release(&cons.lock);
     return;
   }
 
-  if (c == C('P')) { // Print process list (a kernel debugging aid).
+  if (c == C('P')) { // Print process list.
     procdump();
     release(&cons.lock);
     return;
   }
 
   if ((t->lflag & ISIG) && (c == C('C') || c == C('Z'))) {
-    // throw away the half-typed line, show ^C or ^Z, and signal
-    // every process in the foreground group. (we only mark the
-    // processes here; each one acts on the signal itself.)
     t->e = t->w;
     if (t->lflag & ECHO) {
       consputc('^');
@@ -368,7 +315,6 @@ consoleintr(int c)
   }
 
   if (!(t->lflag & ICANON)) {
-    // raw mode: no line editing; every byte can be read at once.
     if (c != 0 && t->e - t->r < INPUT_BUF_SIZE) {
       if (t->lflag & ECHO)
         consputc(c);
@@ -387,7 +333,7 @@ consoleintr(int c)
       echoerase(t);
     }
     break;
-  case C('W'): // Erase word: spaces, then the word before them.
+  case C('W'):
     while (t->e != t->w && t->buf[(t->e - 1) % INPUT_BUF_SIZE] == ' ') {
       t->e--;
       echoerase(t);
