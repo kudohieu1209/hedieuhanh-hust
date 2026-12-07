@@ -206,13 +206,11 @@ Trước khi chạy lệnh, shell trả terminal về cooked cho chương trình
 
 ## 6. Kiểm thử
 
-- `./test-jobctl.py`: script Python chạy trên host, dùng `pexpect` để khởi động QEMU và **gõ phím thật**
-  (gồm cả Ctrl-C/Z/T và phím mũi tên), rồi kiểm tra output. Gồm 12 kịch bản: Ctrl-C, Ctrl-Z→bg→fg→Ctrl-C,
-  chương trình chiếm CPU, đọc từ nền (SIGTTIN), pipeline là một job, No-Echo, Raw, sửa dòng ở chế độ Cooked,
-  lịch sử + sửa dòng của shell, terminal thứ hai, thoát shell khi còn job đang dừng, Ctrl-C ở prompt.
-- `./test-xv6.py usertests`: toàn bộ test gốc của xv6, để chắc không làm hỏng phần cũ.
+Cách chạy và kết quả mong đợi: xem mục "Kiểm thử" trong [`README.md`](README.md). Tóm tắt: `test-jobctl.py` gõ phím
+thật vào QEMU qua `pexpect` cho 12 kịch bản (chính là các mục 1–8 của kịch bản demo), còn `test-xv6.py usertests`
+chạy test gốc của xv6 để chắc không làm hỏng phần cũ.
 
-## 7. Giới hạn đã biết (nói thật khi bị hỏi)
+## 7. Giới hạn đã biết
 
 - Không có handler tín hiệu ở user (như `sigaction`, `sigreturn`), chỉ có hành động mặc định hoặc bỏ qua. Shell không cần handler vì nó dùng `waitpid(WNOHANG)` trước mỗi prompt thay cho SIGCHLD.
 - Không có *session* và *controlling terminal* đầy đủ: quyền đọc chỉ được kiểm tra bằng cách so `pgid` với `fgpgid` của terminal đang đọc. `setpgid` không kiểm tra nhóm đích có tồn tại hay không.
