@@ -677,6 +677,7 @@ sigdeliver(struct proc *p, int sig)
     // cannot be ignored; even a stopped process must wake up to die.
     p->killed = SIGKILL;
     p->pendstop = 0;
+    p->chan = 0; // see the note at the end of this function
     if (p->state == SLEEPING || p->state == STOPPED)
       p->state = RUNNABLE;
     return;
@@ -709,6 +710,12 @@ sigdeliver(struct proc *p, int sig)
 
   // wake it from sleep() so it notices soon. A stopped process
   // stays stopped: it will see p->killed after SIGCONT.
+  // Clearing p->chan also covers a process caught between
+  // sleep_prepare() and sleep(): it is still RUNNING here, and
+  // without this it would go to sleep with the signal pending.
+  // Every sleep loop re-checks its condition, so an early return
+  // from sleep() is harmless.
+  p->chan = 0;
   if (p->state == SLEEPING)
     p->state = RUNNABLE;
 }
