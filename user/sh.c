@@ -222,6 +222,22 @@ printjob(struct job *j)
          j->state == JOB_RUNNING ? " &" : "");
 }
 
+// pick a new current job when the old one finishes: prefer the
+// highest-id stopped job, otherwise the highest-id running job.
+void
+updatecurjob(void)
+{
+  int stopped = 0, running = 0;
+
+  for (int i = 0; i < MAXJOBS; i++) {
+    if (jobs[i].state == JOB_STOPPED && jobs[i].id > stopped)
+      stopped = jobs[i].id;
+    else if (jobs[i].state == JOB_RUNNING && jobs[i].id > running)
+      running = jobs[i].id;
+  }
+  curjob = stopped ? stopped : running;
+}
+
 // record a status returned by waitpid() for job j.
 void
 setstatus(struct job *j, int status)
@@ -233,6 +249,8 @@ setstatus(struct job *j, int status)
     curjob = j->id;
   } else {
     j->state = JOB_DONE;
+    if (j->id == curjob)
+      updatecurjob();
   }
 }
 
@@ -320,6 +338,10 @@ runjob(char *line)
     while (e > line && strchr(" \t\r\n&", e[-1]))
       e--;
   }
+  if (e == line) {
+    fprintf(2, "sh: syntax error\n");
+    return;
+  }
   memmove(text, line, e - line);
   text[e - line] = 0;
 
@@ -365,10 +387,19 @@ jobarg(char *arg)
 {
   struct job *j;
 
-  if (arg == 0)
+  if (arg == 0) {
     j = findjob(curjob);
-  else
-    j = findjob(atoi(arg[0] == '%' ? arg + 1 : arg));
+  } else {
+    char *s = arg[0] == '%' ? arg + 1 : arg;
+    int valid = (*s != 0);
+    for (char *p = s; *p; p++) {
+      if (*p < '0' || *p > '9') {
+        valid = 0;
+        break;
+      }
+    }
+    j = valid ? findjob(atoi(s)) : 0;
+  }
   if (j == 0)
     fprintf(2, "sh: no such job\n");
   return j;
