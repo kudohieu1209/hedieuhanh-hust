@@ -11,7 +11,7 @@
 |:---:|:---|:---:|:---:|:---|
 | 1 | Mai Duy Hiếu | 20223967 | [@kudohieu1209](https://github.com/kudohieu1209) | TTY Layer |
 | 2 | Nguyễn Huy Hoàng | 20227610 | [@nguyenhuyhoang1810](https://github.com/nguyenhuyhoang1810) | Process & Signal |
-| 3 | [Vũ Tuấn Anh] | 20223864 | [@username_ban_3](https://github.com/) | [Shell & Testing] |
+| 3 | [Vũ Tuấn Anh] | 20223864 | [@tuananhvu1006](https://github.com/tuananhvu1006) | [Shell & Testing] |
 
 ---
 
