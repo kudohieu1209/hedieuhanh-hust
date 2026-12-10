@@ -260,6 +260,108 @@ def test_ctrl_c_at_prompt(x):
     x.expect(r"\nfresh-line")
 
 
+def test_multiple_background_jobs(x):
+    """Manage two concurrent background jobs independently and clean up."""
+    x.run("counter &")
+    x.expect(r"\[1\] \d+")
+    x.run("spin &")
+    x.expect(r"\[2\] \d+")
+    x.run("jobs")
+    out = x.expect(r"\[2\]\+ Running\s+spin &")
+    if not re.search(r"\[1\]\s+Running\s+counter &", out):
+        raise TestFailure("expected job [1] Running alongside [2]:\n" + out)
+    x.run("kill %1")
+    x.run("jobs")
+    x.expect(r"\[1\].*Killed\s+counter", timeout=10,
+             why="(killing %1 must report [1] Killed)")
+    x.run("jobs")
+    out = x.expect(r"\[2\]\+ Running\s+spin &")
+    if "[1]" in out:
+        raise TestFailure("job [1] should have been reaped:\n" + out)
+    x.run("kill %2")
+    x.run("jobs")
+    x.expect(r"\[2\].*Killed\s+spin")
+    x.run("echo all-clean")
+    out = x.expect(r"\nall-clean")
+    if "[1]" in out or "[2]" in out:
+        raise TestFailure("job table should be empty:\n" + out)
+
+
+def test_curjob_updates_after_fg_completes(x):
+    """Default fg (no arg) still selects [1] after a short job [2] exits."""
+    x.run("counter &")
+    x.expect(r"\[1\] \d+")
+    x.run("echo quick-fg")
+    x.expect(r"\nquick-fg")
+    x.run("jobs")
+    x.expect(r"\[1\]\+ Running\s+counter &",
+             why="(curjob must fall back to [1] after [2] finishes)")
+    x.run("fg")
+    x.expect(r"counter\[\d+\]: \d", why="(fg with no arg must resume [1])")
+    x.type(CTRL_C)
+    x.expect_none(r"counter\[\d+\]: \d", 2.0, "(Ctrl-C must kill resumed job)")
+
+
+def test_background_pipeline_and_kill(x):
+    """A background pipeline is tracked as a single job and killed as a group."""
+    x.run("counter | cat &")
+    x.expect(r"\[1\] \d+")
+    x.expect(r"counter\[\d+\]: \d")
+    x.run("jobs")
+    x.expect(r"\[1\]\+ Running\s+counter \| cat &")
+    x.run("kill %1")
+    x.run("jobs")
+    x.expect(r"\[1\].*Killed\s+counter \| cat")
+    x.type(CTRL_P)
+    x.expect_none(r"counter|cat", 1.5, "(all pipeline processes must be gone)")
+
+
+def test_invalid_job_ids(x):
+    """Invalid job specs must report 'no such job' without touching active jobs."""
+    x.run("counter &")
+    x.expect(r"\[1\] \d+")
+    for cmd in ("fg %99", "bg %0", "kill %abc", "fg %", "kill %1abc"):
+        x.run(cmd)
+        x.expect(r"sh: no such job",
+                 why=f"({cmd!r} must be rejected as invalid job ID)")
+    x.run("jobs")
+    x.expect(r"\[1\]\+ Running\s+counter &",
+             why="(invalid job specs must not kill or alter job [1])")
+    x.run("kill %1")
+    x.run("jobs")
+    x.expect(r"\[1\].*Killed\s+counter")
+
+
+def test_shell_edge_cases(x):
+    """Empty background '&', blank lines, and invalid cd do not break the shell."""
+    x.run("&")
+    x.expect(r"sh: syntax error", why="(lone '&' must not spawn a job)")
+    x.run("   ")
+    x.run("cd /no_such_dir")
+    x.expect(r"cannot cd /no_such_dir")
+    x.run("jobs")
+    x.run("echo shell-ok")
+    out = x.expect(r"\nshell-ok")
+    if "[1]" in out:
+        raise TestFailure("edge cases must not leave jobs behind:\n" + out)
+
+
+def test_tty_mode_save_and_restore(x):
+    """Stopping ttydemo noecho restores cooked mode for shell and noecho on fg."""
+    x.run("ttydemo noecho")
+    x.expect(r"password: ")
+    x.type(CTRL_Z)
+    x.expect(r"\[1\]\+ Stopped\s+ttydemo noecho")
+    x.run("echo shell-cooked")
+    x.expect(r"\nshell-cooked", why="(shell must be back in cooked/echo mode)")
+    x.run("fg")
+    x.expect(r"ttydemo noecho")
+    x.type("mysecret\r")
+    out = x.expect(r"you typed 8 characters")
+    if "mysecret" in out:
+        raise TestFailure("TTY_NOECHO was not restored after fg:\n" + out)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("-v", action="store_true", help="show xv6 output")
