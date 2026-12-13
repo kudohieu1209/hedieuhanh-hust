@@ -11,7 +11,7 @@
 |:---:|:---|:---:|:---:|:---|
 | 1 | Mai Duy Hiếu | 20223967 | [@kudohieu1209](https://github.com/kudohieu1209) | TTY Layer |
 | 2 | Nguyễn Huy Hoàng | 20227610 | [@nguyenhuyhoang1810](https://github.com/nguyenhuyhoang1810) | Process & Signal |
-| 3 | [Vũ Tuấn Anh] | 20223864 | [@tuananhvu1006](https://github.com/tuananhvu1006) | [Shell & Testing] |
+| 3 | Vũ Tuấn Anh | 20223864 | [@tuananhvu1006](https://github.com/tuananhvu1006) | Shell & Testing |
 
 ---
 
@@ -42,7 +42,7 @@ Dự án hiện thực hóa lớp điều khiển thiết bị đầu cuối (**
    - Tự động lưu và khôi phục chế độ TTY của từng job khi chuyển đổi giữa tiền cảnh và nền.
 
 4. **Tính năng mở rộng (Stretch Goals):**
-   - **Line Editor & History:** Soạn thảo dòng lệnh nâng cao trong chế độ Raw (di chuyển con trỏ qua phím mũi tên Trái/Phải, Home, End, `^A`, `^E`, xóa từ `^W`, xóa dòng `^U`, xem lại lịch sử lệnh qua mũi tên Lên/Xuống).
+   - **Line Editor & History:** Soạn thảo dòng lệnh nâng cao trong chế độ Raw (di chuyển con trỏ qua phím mũi tên Trái/Phải, Home, End, `^A`, `^E`, xóa dòng `^U`, xem lại lịch sử lệnh qua mũi tên Lên/Xuống).
    - **Virtual Terminals (Multi-TTY):** Khởi tạo nhiều shell độc lập trên 2 terminal ảo (`console` và `tty1`), chuyển đổi linh hoạt qua phím nóng `Ctrl-T`.
 
 ---
@@ -51,6 +51,24 @@ Dự án hiện thực hóa lớp điều khiển thiết bị đầu cuối (**
 
 * [`DESIGN.md`](DESIGN.md): Tài liệu thiết kế kiến trúc kỹ thuật chi tiết (cấu trúc `proc`, các syscall mới, máy trạng thái, cơ chế ngắt và TTY buffer).
 * [`test-jobctl.py`](test-jobctl.py): Kịch bản Python tự động mô phỏng phím gõ từ máy host qua thư viện `pexpect` để kiểm thử toàn diện 12 ca kiểm thử.
+
+Mã nguồn kernel được chia theo phân hệ; tên file giữ nguyên như xv6 gốc:
+
+| Thư mục | Nội dung |
+|---|---|
+| `kernel/` (gốc) | dùng chung cho cả kernel: `types.h`, `param.h`, `defs.h` |
+| `kernel/arch/` | phần cứng RISC-V: `riscv.h`, `memlayout.h` |
+| `kernel/boot/` | khởi động: `entry.S`, `start.c`, `main.c`, `kernel.ld` |
+| `kernel/trap/` | bẫy, ngắt, syscall: `trap.c`, `kernelvec.S`, `trampoline.S`, `syscall.c/h` |
+| `kernel/proc/` | tiến trình, tín hiệu: `proc.c/h`, `swtch.S`, `sysproc.c`, `exec.c`, `elf.h`, `signal.h`, `wait.h` |
+| `kernel/mm/` | bộ nhớ: `vm.c/h`, `kalloc.c` |
+| `kernel/lock/` | khoá: `spinlock.c/h`, `sleeplock.c/h` |
+| `kernel/fs/` | hệ thống file: `bio.c`, `buf.h`, `log.c`, `fs.c/h`, `file.c/h`, `pipe.c`, `sysfile.c`, `stat.h`, `fcntl.h` |
+| `kernel/tty/` | lớp TTY: `console.c`, `termios.h` |
+| `kernel/drivers/` | driver phần cứng: `uart.c`, `plic.c`, `virtio_disk.c`, `virtio.h` |
+| `kernel/lib/` | tiện ích: `string.c`, `printk.c` |
+
+Makefile đưa mọi thư mục trên vào đường dẫn include, nên trong kernel vẫn viết `#include "spinlock.h"` như cũ. Chương trình trong `user/` và `mkfs/` ghi đủ đường dẫn, ví dụ `#include "kernel/fs/stat.h"`.
 
 ---
 

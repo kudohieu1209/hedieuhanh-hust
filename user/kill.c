@@ -1,6 +1,6 @@
 #include "kernel/types.h"
-#include "kernel/stat.h"
-#include "kernel/signal.h"
+#include "kernel/fs/stat.h"
+#include "kernel/proc/signal.h"
 #include "user/user.h"
 
 // kill pid...          kill processes (SIGKILL, like the original xv6 kill)
