@@ -1,0 +1,4 @@
+# mkfs runs on the host and is built with -I. only (see Makefile):
+# drop the RISC-V flags and kernel include folders from compile_flags.txt.
+CompileFlags:
+  Remove: [--target=*, -march=*, -mcmodel=*, -ffreestanding, -fno-builtin, -Ikernel*]
