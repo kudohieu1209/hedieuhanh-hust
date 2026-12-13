@@ -4,7 +4,7 @@
 //   ttydemo raw      show the code of every key at once; q quits
 
 #include "kernel/types.h"
-#include "kernel/termios.h"
+#include "kernel/tty/termios.h"
 #include "user/user.h"
 
 struct termios saved; // mode to put back before we exit
