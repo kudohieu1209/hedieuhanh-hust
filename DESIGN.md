@@ -207,7 +207,7 @@ Trước khi chạy lệnh, shell trả terminal về cooked cho chương trình
 ## 6. Kiểm thử
 
 Cách chạy và kết quả mong đợi: xem mục "Kiểm thử" trong [`README.md`](README.md). Tóm tắt: `test-jobctl.py` gõ phím
-thật vào QEMU qua `pexpect` cho 12 kịch bản (chính là các mục 1–8 của kịch bản demo), còn `test-xv6.py usertests`
+thật vào QEMU qua `pexpect` cho 12 kịch bản (chính là các mục 1–9 của kịch bản demo), còn `test-xv6.py usertests`
 chạy test gốc của xv6 để chắc không làm hỏng phần cũ.
 
 ## 7. Giới hạn đã biết
