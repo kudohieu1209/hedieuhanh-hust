@@ -2,33 +2,33 @@ K=kernel
 U=user
 
 OBJS = \
-  $K/boot/entry.o \
-  $K/boot/start.o \
-  $K/tty/console.o \
-  $K/lib/printk.o \
-  $K/drivers/uart.o \
-  $K/mm/kalloc.o \
-  $K/lock/spinlock.o \
-  $K/lib/string.o \
-  $K/boot/main.o \
-  $K/mm/vm.o \
-  $K/proc/proc.o \
-  $K/proc/swtch.o \
-  $K/trap/trampoline.o \
-  $K/trap/trap.o \
-  $K/trap/syscall.o \
-  $K/proc/sysproc.o \
-  $K/fs/bio.o \
-  $K/fs/fs.o \
-  $K/fs/log.o \
-  $K/lock/sleeplock.o \
-  $K/fs/file.o \
-  $K/fs/pipe.o \
-  $K/proc/exec.o \
-  $K/fs/sysfile.o \
-  $K/trap/kernelvec.o \
-  $K/drivers/plic.o \
-  $K/drivers/virtio_disk.o
+  $K/entry.o \
+  $K/start.o \
+  $K/console.o \
+  $K/printk.o \
+  $K/uart.o \
+  $K/kalloc.o \
+  $K/spinlock.o \
+  $K/string.o \
+  $K/main.o \
+  $K/vm.o \
+  $K/proc.o \
+  $K/swtch.o \
+  $K/trampoline.o \
+  $K/trap.o \
+  $K/syscall.o \
+  $K/sysproc.o \
+  $K/bio.o \
+  $K/fs.o \
+  $K/log.o \
+  $K/sleeplock.o \
+  $K/file.o \
+  $K/pipe.o \
+  $K/exec.o \
+  $K/sysfile.o \
+  $K/kernelvec.o \
+  $K/plic.o \
+  $K/virtio_disk.o
 
 # riscv64-unknown-elf- or riscv64-linux-gnu-
 # perhaps in /opt/riscv/bin
@@ -88,24 +88,18 @@ ifneq ($(shell $(CC) -dumpspecs 2>/dev/null | grep -e '[^f]nopie'),)
 CFLAGS += -fno-pie -nopie
 endif
 
-# Kernel sources are grouped by subsystem under kernel/<subsystem>/.
-# Every kernel folder is on the include path, so kernel files keep xv6's
-# short includes such as #include "spinlock.h".
-KDIRS = $(sort $(dir $(wildcard $K/*/*.[chS])))
-$K/%.o: CFLAGS += -I$K $(addprefix -I,$(KDIRS))
-
 LDFLAGS = -z max-page-size=4096
 
-$K/kernel: $(OBJS) $K/boot/kernel.ld
-	$(LD) $(LDFLAGS) -T $K/boot/kernel.ld -o $K/kernel $(OBJS) 
+$K/kernel: $(OBJS) $K/kernel.ld
+	$(LD) $(LDFLAGS) -T $K/kernel.ld -o $K/kernel $(OBJS) 
 	$(OBJDUMP) -S $K/kernel > $K/kernel.asm
 	$(OBJDUMP) -t $K/kernel | sed '1,/SYMBOL TABLE/d; s/ .* / /; /^$$/d' > $K/kernel.sym
 
 $K/%.o: $K/%.S
-	$(CC) -march=rv64gc -g $(DETFLAGS) -I$K $(addprefix -I,$(KDIRS)) -c -o $@ $<
+	$(CC) -march=rv64gc -g $(DETFLAGS) -c -o $@ $<
 
 tags: $(OBJS)
-	etags kernel/*/*.S kernel/*/*.c
+	etags kernel/*.S kernel/*.c
 
 ULIB = $U/ulib.o $U/usys.o $U/printf.o $U/umalloc.o
 
@@ -126,7 +120,7 @@ $U/_forktest: $U/forktest.o $(ULIB)
 	$(LD) $(LDFLAGS) -N -e main -Ttext 0 -o $U/_forktest $U/forktest.o $U/ulib.o $U/usys.o
 	$(OBJDUMP) -S $U/_forktest > $U/forktest.asm
 
-mkfs/mkfs: mkfs/mkfs.c $K/fs/fs.h $K/param.h
+mkfs/mkfs: mkfs/mkfs.c $K/fs.h $K/param.h
 	gcc -Wno-unknown-attributes -I. -o mkfs/mkfs mkfs/mkfs.c
 
 # Prevent deletion of intermediate files, e.g. cat.o, after first build, so
@@ -163,12 +157,11 @@ UPROGS=\
 fs.img: mkfs/mkfs README $(UPROGS)
 	mkfs/mkfs fs.img README $(UPROGS)
 
--include kernel/*/*.d user/*.d
+-include kernel/*.d user/*.d
 
 clean: 
 	rm -f *.tex *.dvi *.idx *.aux *.log *.ind *.ilg \
 	*/*.o */*.d */*.asm */*.sym \
-	$K/*/*.o $K/*/*.d \
 	$K/kernel fs.img \
 	mkfs/mkfs .gdbinit \
         $U/usys.S \
@@ -211,4 +204,4 @@ check-qemu-version:
 
 .PHONY: fmt
 fmt:
-	clang-format -i $(wildcard kernel/*.h kernel/*/*.[ch] user/*.[ch] mkfs/*.c)
+	clang-format -i $(wildcard kernel/*.[ch] user/*.[ch] mkfs/*.c)

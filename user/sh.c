@@ -2,10 +2,10 @@
 
 #include "kernel/types.h"
 #include "user/user.h"
-#include "kernel/fs/fcntl.h"
-#include "kernel/proc/signal.h"
-#include "kernel/proc/wait.h"
-#include "kernel/tty/termios.h"
+#include "kernel/fcntl.h"
+#include "kernel/signal.h"
+#include "kernel/wait.h"
+#include "kernel/termios.h"
 
 // Parsed command representation
 #define EXEC  1

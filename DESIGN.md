@@ -27,8 +27,8 @@ Chia làm 3 tầng:
 
 | Tầng | File | Vai trò |
 | :--- | :--- | :--- |
-| Tiến trình + tín hiệu | `kernel/proc/`: `proc.c/h`, `sysproc.c`, `signal.h`, `wait.h`; `kernel/trap/trap.c`; `kernel/fs/pipe.c` | nhóm tiến trình, trạng thái STOPPED, gửi tín hiệu, `waitpid` |
-| TTY | `kernel/tty/`: `console.c`, `termios.h`; `kernel/fs/`: `file.c/h`, `sysfile.c` | chế độ Cooked/Raw/No-Echo, foreground group, Ctrl-C/Z, terminal ảo |
+| Tiến trình + tín hiệu | `kernel/proc.c`, `proc.h`, `trap.c`, `pipe.c`, `sysproc.c`, `signal.h`, `wait.h` | nhóm tiến trình, trạng thái STOPPED, gửi tín hiệu, `waitpid` |
+| TTY | `kernel/console.c`, `file.c/h`, `sysfile.c`, `termios.h` | chế độ Cooked/Raw/No-Echo, foreground group, Ctrl-C/Z, terminal ảo |
 | User | `user/sh.c`, `init.c`, `ulib.c`, `printf.c`, `kill.c`, `counter.c`, `spin.c`, `ttydemo.c` | shell có job control, line editor + lịch sử, chương trình demo |
 
 ## 2. Thay đổi trong `struct proc`
@@ -108,7 +108,7 @@ mà ta chỉ nhả `wait_lock` sau khi đã đặt `STOPPED`.
 - `pid == -1`: con bất kỳ; `pid > 0`: đúng con đó; `pid < -1`: con bất kỳ trong nhóm `-pid`.
 - `WUNTRACED`: báo cả con **bị dừng**. Mỗi lần dừng chỉ báo 1 lần (xóa `stopsig`).
 - `WNOHANG`: không chặn; trả 0 nếu chưa con nào đổi trạng thái.
-- Mã `status` giống Linux, đọc bằng `WIFEXITED/WIFSIGNALED/WIFSTOPPED/WSTOPSIG...` (`kernel/proc/wait.h`).
+- Mã `status` giống Linux, đọc bằng `WIFEXITED/WIFSIGNALED/WIFSTOPPED/WSTOPSIG...` (`kernel/wait.h`).
 - `wait()` cũ giữ nguyên hành vi (trả mã exit thô, `-1` nếu bị kill), nên `usertests` không bị ảnh hưởng.
 
 ### Tiến trình mồ côi đang dừng
@@ -117,7 +117,7 @@ Khi cha chết, con được giao cho `init`. Nếu con đang `STOPPED` thì kh�
 nên `reparent()` gửi `SIGHUP` (để nó kết thúc) **rồi** `SIGCONT` (để nó được chạy mà nhận ra mình bị kết thúc), giống Unix.
 Nếu chỉ gửi SIGHUP thì tiến trình vẫn đứng yên ở `STOPPED` mãi mãi.
 
-## 4. Lớp TTY (`kernel/tty/console.c`)
+## 4. Lớp TTY (`kernel/console.c`)
 
 ```c
 struct tty {
@@ -137,7 +137,7 @@ struct tty {
 | No-Echo | `ICANON\|ISIG` | có cả dòng | kernel làm | **không** | thành tín hiệu |
 | Raw | `0` | có **ít nhất 1 byte** | chương trình tự làm | không | chỉ là byte 3 / 26 |
 
-Các request `ioctl`: `TCGETS`, `TCSETS`, `TIOCGPGRP`, `TIOCSPGRP` (`kernel/tty/termios.h`).
+Các request `ioctl`: `TCGETS`, `TCSETS`, `TIOCGPGRP`, `TIOCSPGRP` (`kernel/termios.h`).
 Phía user có các hàm bọc `tcgetattr`, `tcsetattr`, `tcgetpgrp`, `tcsetpgrp`, `isatty` (`user/ulib.c`).
 `ioctl` đi qua bảng `devsw` như `read`/`write`: `devsw` có thêm con trỏ `ioctl`,
 và mọi hàm của thiết bị nhận thêm `minor` (số hiệu terminal).
