@@ -2,7 +2,7 @@
 
 **Môn học:** Hệ điều hành (ET4291)  
 **Giảng viên hướng dẫn:** TS. Phạm Văn Tiến  
-**Đề tài 27 (mã project 26126):** TTY Layer & Job Control trên xv6-riscv\
+**Đề tài 27:** TTY Layer & Job Control trên xv6-riscv\
 **Mã nguồn gốc:** `mit-pdos/xv6-riscv` (commit `06aad25`)
 
 
@@ -102,7 +102,7 @@ make qemu
 
 ---
 
-## 🎬 Kịch bản demo (khoảng 5 phút)
+## 🎬 Kịch bản demo 
 
 Chạy `make clean && make qemu` trước, rồi gõ lần lượt các mục dưới đây. PID trong ví dụ (như `counter[4]`) là của một lần boot mới. Khi chạy nối tiếp nhiều mục, PID sẽ lớn dần.
 
