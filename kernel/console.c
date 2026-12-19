@@ -251,6 +251,13 @@ echoerase(struct tty *t)
     consputc(BACKSPACE);
 }
 
+// Word separators for Ctrl-W.
+static int
+isspc(char c)
+{
+  return c == ' ' || c == '\t';
+}
+
 static void
 switchtty(int n)
 {
@@ -334,11 +341,11 @@ consoleintr(int c)
     }
     break;
   case C('W'):
-    while (t->e != t->w && t->buf[(t->e - 1) % INPUT_BUF_SIZE] == ' ') {
+    while (t->e != t->w && isspc(t->buf[(t->e - 1) % INPUT_BUF_SIZE])) {
       t->e--;
       echoerase(t);
     }
-    while (t->e != t->w && t->buf[(t->e - 1) % INPUT_BUF_SIZE] != ' ') {
+    while (t->e != t->w && !isspc(t->buf[(t->e - 1) % INPUT_BUF_SIZE])) {
       t->e--;
       echoerase(t);
     }

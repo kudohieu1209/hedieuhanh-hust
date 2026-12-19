@@ -46,7 +46,9 @@ noecho(void)
   setmode(TTY_NOECHO);
   printf("password: ");
   n = read(0, buf, sizeof(buf));
-  printf("\nyou typed %d characters (not shown)\n", n > 0 ? n - 1 : 0);
+  if (n > 0 && buf[n - 1] == '\n')
+    n--; // the Enter key is not part of the password
+  printf("\nyou typed %d characters (not shown)\n", n > 0 ? n : 0);
 }
 
 void

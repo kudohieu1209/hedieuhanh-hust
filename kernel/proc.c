@@ -442,12 +442,15 @@ kwaitpid(int pid, uint64 addr, int options, int encode)
         // Found one that stopped and hasn't been reported yet.
         cpid = pp->pid;
         status = (pp->stopsig << 8) | 0x7f;
+        if (addr != 0 && copyout(p->pagetable, p->sz, addr, (char *)&status,
+                                 sizeof(status)) < 0) {
+          release(&pp->lock);
+          release(&wait_lock);
+          return -1;
+        }
         pp->stopsig = 0; // report each stop only once
         release(&pp->lock);
         release(&wait_lock);
-        if (addr != 0 && copyout(p->pagetable, p->sz, addr, (char *)&status,
-                                 sizeof(status)) < 0)
-          return -1;
         return cpid;
       }
       release(&pp->lock);
@@ -757,7 +760,7 @@ kkill(int pid)
 
   for (p = proc; p < &proc[NPROC]; p++) {
     acquire(&p->lock);
-    if (p->pid == pid && p->state != UNUSED) {
+    if (p->pid == pid && p->state != UNUSED && p != initproc) {
       sigdeliver(p, SIGKILL);
       release(&p->lock);
       return 0;

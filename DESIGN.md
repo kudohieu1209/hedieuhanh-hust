@@ -1,6 +1,6 @@
 # Thiết kế: TTY và Job Control trên xv6 (Đề #27)
 
-Bản xv6 gốc: `mit-pdos/xv6-riscv` commit `06aad25`. Mọi thay đổi nằm trên nhánh `tty-jobctl`.
+Bản xv6 gốc: `mit-pdos/xv6-riscv` commit `06aad25`. Mọi thay đổi nằm trên nhánh `main`.
 
 ## 1. Bức tranh tổng thể
 
