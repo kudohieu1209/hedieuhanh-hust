@@ -18,8 +18,6 @@
 
 ## 📋 Yêu cầu của đề (project 26126, I/O, ★★)
 
-Trích nguyên văn từ danh sách đề tài của môn học:
-
 | Mục | Nội dung đề |
 |:---|:---|
 | **Technical requirements** | Raw, cooked and no-echo modes via `ioctl`; line editing; process groups and foreground group; Ctrl-C and Ctrl-Z |
