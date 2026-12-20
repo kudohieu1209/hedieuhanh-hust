@@ -130,7 +130,7 @@ piperead(struct pipe *pi, uint64 addr, int n)
 
   acquire(&pi->lock);
   while (pi->nread == pi->nwrite && pi->writeopen) { //DOC: pipe-empty
-    sleep_prepare(&pi->nread); //DOC: piperead-sleep
+    sleep_prepare(&pi->nread);                       //DOC: piperead-sleep
     if (killed(pr)) {
       sleep_cancel();
       release(&pi->lock);
