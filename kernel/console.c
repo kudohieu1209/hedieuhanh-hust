@@ -149,17 +149,19 @@ consoleread(int minor, int user_dst, uint64 dst, int n)
     if (t->r == t->w) {
       if (n < target)
         break;
+      sleep_prepare(&t->r);
       if (killed(p)) {
+        sleep_cancel();
         release(&cons.lock);
         return -1;
       }
       if (stoppending(p)) {
+        sleep_cancel();
         release(&cons.lock);
         stopcheck();
         acquire(&cons.lock);
         continue;
       }
-      sleep_prepare(&t->r);
       release(&cons.lock);
       sleep();
       acquire(&cons.lock);

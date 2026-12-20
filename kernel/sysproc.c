@@ -76,18 +76,20 @@ sys_pause(void)
   acquire(&tickslock);
   ticks0 = ticks;
   while (ticks - ticks0 < n) {
+    sleep_prepare(&ticks);
     if (killed(myproc())) {
+      sleep_cancel();
       release(&tickslock);
       return -1;
     }
     if (stoppending(myproc())) {
       // Ctrl-Z while sleeping: stop now, keep sleeping after SIGCONT.
+      sleep_cancel();
       release(&tickslock);
       stopcheck();
       acquire(&tickslock);
       continue;
     }
-    sleep_prepare(&ticks);
     release(&tickslock);
     sleep();
     acquire(&tickslock);

@@ -467,17 +467,22 @@ kwaitpid(int pid, uint64 addr, int options, int encode)
       return 0;
     }
 
+    // Wait for a child to exit or stop.
+    sleep_prepare(p); //DOC: wait-sleep
+    if (killed(p)) {
+      sleep_cancel();
+      release(&wait_lock);
+      return -1;
+    }
     // We may have been told to stop (e.g. a shell running a
     // pipeline got Ctrl-Z); do that before going back to sleep.
     if (stoppending(p)) {
+      sleep_cancel();
       release(&wait_lock);
       stopcheck();
       acquire(&wait_lock);
       continue;
     }
-
-    // Wait for a child to exit or stop.
-    sleep_prepare(p); //DOC: wait-sleep
     release(&wait_lock);
     sleep();
     acquire(&wait_lock);
@@ -625,6 +630,21 @@ sleep_prepare(void *chan)
   if (chan == 0)
     panic("sleep_prepare: zero chan");
   p->chan = chan;
+  release(&p->lock);
+}
+
+// Undo sleep_prepare() when the caller decides not to sleep.
+// Callers call sleep_prepare() before checking killed()/stoppending():
+// sigdeliver() sets the flag and clears p->chan under the same p->lock,
+// so a signal arriving before sleep_prepare() is seen by the check, and
+// one arriving after clears p->chan so sleep() returns immediately.
+void
+sleep_cancel(void)
+{
+  struct proc *p = myproc();
+
+  acquire(&p->lock);
+  p->chan = 0;
   release(&p->lock);
 }
 

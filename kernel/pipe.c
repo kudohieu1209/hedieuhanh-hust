@@ -87,14 +87,20 @@ pipewrite(struct pipe *pi, uint64 addr, int n)
     }
     if (pi->nwrite == pi->nread + PIPESIZE) { //DOC: pipewrite-full
       wakeup(&pi->nread);
+      sleep_prepare(&pi->nwrite);
+      if (killed(pr)) {
+        sleep_cancel();
+        release(&pi->lock);
+        return -1;
+      }
       if (stoppending(pr)) {
         // job control: stop while the pipe is full.
+        sleep_cancel();
         release(&pi->lock);
         stopcheck();
         acquire(&pi->lock);
         continue;
       }
-      sleep_prepare(&pi->nwrite);
       release(&pi->lock);
       sleep();
       acquire(&pi->lock);
@@ -124,18 +130,20 @@ piperead(struct pipe *pi, uint64 addr, int n)
 
   acquire(&pi->lock);
   while (pi->nread == pi->nwrite && pi->writeopen) { //DOC: pipe-empty
+    sleep_prepare(&pi->nread); //DOC: piperead-sleep
     if (killed(pr)) {
+      sleep_cancel();
       release(&pi->lock);
       return -1;
     }
     if (stoppending(pr)) {
       // job control: stop while the pipe is empty.
+      sleep_cancel();
       release(&pi->lock);
       stopcheck();
       acquire(&pi->lock);
       continue;
     }
-    sleep_prepare(&pi->nread); //DOC: piperead-sleep
     release(&pi->lock);
     sleep();
     acquire(&pi->lock);
