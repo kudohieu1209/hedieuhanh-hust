@@ -80,7 +80,7 @@ Dự án hiện thực hóa lớp điều khiển thiết bị đầu cuối (**
 ## 🚀 Hướng dẫn cài đặt & Chạy thử nghiệm
 
 ### Yêu cầu môi trường
-* Hệ điều hành: Ubuntu 22.04 / 24.04 / 26.04 LTS (x86_64)
+* Hệ điều hành: Ubuntu 24.04 / 26.04 LTS (x86_64)
 * Toolchain RISC-V: `gcc-riscv64-linux-gnu`
 * Bộ giả lập phần cứng: `qemu-system-riscv64`
 * Python 3 & thư viện: `python3-pexpect` (cho test tự động)
